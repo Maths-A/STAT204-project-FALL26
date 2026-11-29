@@ -298,3 +298,116 @@ summary(players_full$rapm)
 ```
 
 We add the RAPM of each season with an inner_join() on wnba_player_id and season, so we keep only player-seasons that have a RAPM. The final table players_full has 1,178 player-seasons (317 different players). The player-seasons we lose either played fewer than 250 minutes (removed in cleaning for impact) or belong to players without a WNBA ID in xwalk.
+
+## Figures
+
+```{r}
+#| label: load-ggplot
+#| message: false
+library(ggplot2)
+```
+
+With the full player season merge, we can now analyse the data with several key statistic metrics like: Correlation, view RAPM for all players, view RAPM by age, view RAPM by experience, view RAPM by position and view RAPM by height.
+
+### Correlation
+
+```{r}
+#| label: fig-correlation
+#| fig-width: 8
+#| fig-height: 6
+num_vars <- c("rapm", "ppg", "rpg", "apg", "mean_minutes", "plus_minus",
+              "height", "age", "experience_years")
+
+cor_mat <- cor(players_full[, num_vars], use = "complete.obs")
+cor_long <- as.data.frame(as.table(cor_mat))
+names(cor_long) <- c("var1", "var2", "correlation")
+
+ggplot(cor_long, aes(x = var1, y = var2, fill = correlation)) +
+  geom_tile() +
+  geom_text(aes(label = round(correlation, 2)), size = 3) +
+  scale_fill_gradient2(low = "blue", mid = "white", high = "red", limits = c(-1, 1)) +
+  labs(x = NULL, y = NULL, title = "Correlation between variables") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+RAPM is most related to plus-minus (0.82), which is expected because RAPM is an adjusted plus-minus. Among the box statistics, points (0.43), minutes (0.41), rebounds (0.35) and assists (0.34) have moderate correlations with RAPM. Experience is weakly related (0.27), and height (0.03) and age (0.07) are almost unrelated. The features are also related to each other: points and minutes (0.86), and height with rebounds (0.57) and assists (-0.46).
+
+### RAPM for all players
+
+```{r}
+#| label: fig-rapm-distribution
+ggplot(players_full, aes(x = rapm)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  labs(x = "RAPM", y = "Number of player-seasons", title = "Distribution of RAPM")
+```
+
+RAPM is roughly symmetric around 0. The player season RAPM are correctly distributed.
+
+```{r}
+#| label: fig-rapm-top
+players_full |>
+  arrange(desc(rapm)) |>
+  head(15) |>
+  mutate(label = paste(athlete_display_name, season)) |>
+  ggplot(aes(x = rapm, y = reorder(label, rapm))) +
+  geom_col() +
+  labs(x = "RAPM", y = NULL, title = "Top 15 player-seasons by RAPM")
+```
+
+The best seasons are Maya Moore in 2016 (7.8) and Diana Taurasi in 2018 (7.4), followed by Kelsey Plum in 2023 (6.1). Most names are well-known stars (A'ja Wilson, Breanna Stewart, Napheesa Collier), so RAPM finds the players we expect.
+
+### RAPM by age
+
+```{r}
+#| label: fig-rapm-age
+players_full |>
+  filter(!is.na(age)) |>
+  ggplot(aes(x = age, y = rapm)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "loess", formula = y ~ x) +
+  labs(x = "Age", y = "RAPM", title = "RAPM by age")
+```
+
+RAPM is a bit lower for the youngest players and is about the same after 28.
+
+### RAPM by experience
+
+```{r}
+#| label: fig-rapm-experience
+players_full |>
+  filter(!is.na(experience_years)) |>
+  ggplot(aes(x = experience_years, y = rapm)) +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "loess", formula = y ~ x) +
+  labs(x = "Experience (years)", y = "RAPM", title = "RAPM by experience")
+```
+
+RAPM seems to increase with experience. Below 0 for young carreer and +2 for more than 15 years of carreer. In the context, good player stays longer.
+
+### RAPM by position
+
+```{r}
+#| label: fig-rapm-position
+players_full |>
+  filter(!is.na(position_name)) |>
+  ggplot(aes(x = position_name, y = rapm)) +
+  geom_boxplot() +
+  labs(x = "Position", y = "RAPM", title = "RAPM by position")
+```
+
+The three positions have about the same RAPM. Position alone doesn't make a top player. Each position has stars and weak players. We have to remember this to create a persona according to each positions.
+
+### RAPM by height
+
+```{r}
+#| label: fig-rapm-height
+players_full |>
+  filter(!is.na(height)) |>
+  ggplot(aes(x = height, y = rapm)) +
+  geom_jitter(width = 0.2, alpha = 0.4) +
+  geom_smooth(method = "loess", formula = y ~ x) +
+  labs(x = "Height (inches)", y = "RAPM", title = "RAPM by height")
+```
+
+RAPM is almost flat across heights. Every height has players with a high RAPM and players with a low one. The curve goes up a little for the tallest players (above 78 inches, so 6'6"). Height alone doesn't make a top player. It mostly changes how a player contributes with more rebounds or fewer assists.
