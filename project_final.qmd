@@ -263,3 +263,38 @@ players_stats_bio |>
 ```
 
 We join this table to the bio on athlete_id. Since players_bio_summarise already has one row per player, the join keeps the 1,292 player-season rows with 353 different players, and adds height, age, position and experience to each row.
+
+### Join impact
+
+The impact table do not contain the athlete_id but a player_id, to make the merge we need to use the table xwalk.
+
+```{r}
+#| label: merge-xwalk
+xwalk_id <- xwalk |>
+  filter(!is.na(wnba_player_id)) |>
+  distinct(season, espn_athlete_id, wnba_player_id) |>
+  mutate(athlete_id = as.integer(espn_athlete_id)) |>
+  select(athlete_id, season, wnba_player_id)
+
+players_stats_bio_id <- players_stats_bio |>
+  left_join(xwalk_id, by = c("athlete_id", "season"))
+
+dim(players_stats_bio_id)
+sum(is.na(players_stats_bio_id$wnba_player_id))
+```
+
+xwalk links the ESPN ID used in box and bio (athlete_id) to the WNBA Stats ID used in impact (wnba_player_id). It has one row per player per season. Each ESPN ID is linked to only one WNBA ID in a season, so the join doesn't create duplicate rows. 13 player-seasons have no WNBA ID, because their name is different in the two sources. We lose these players in the next step, which is a small loss compared with the 1,292 player-seasons.
+
+```{r}
+#| label: merge-impact
+impact_rapm <- players_impact |>
+  mutate(wnba_player_id = as.character(player_id)) |>
+  select(wnba_player_id, season, rapm)
+
+players_full <- players_stats_bio_id |>
+  inner_join(impact_rapm, by = c("wnba_player_id", "season"))
+
+summary(players_full$rapm)
+```
+
+We add the RAPM of each season with an inner_join() on wnba_player_id and season, so we keep only player-seasons that have a RAPM. The final table players_full has 1,178 player-seasons (317 different players). The player-seasons we lose either played fewer than 250 minutes (removed in cleaning for impact) or belong to players without a WNBA ID in xwalk.
