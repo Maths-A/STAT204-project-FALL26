@@ -509,10 +509,10 @@ round(kmeans_players$centers, 2)
 players_model$cluster <- factor(kmeans_players$cluster)
 ```
 
-- Cluster 1: far above average in rebounds (+1.42), height (+0.90), points (+0.88) and minutes (+0.81), and average in assists. This looks like the tall superstar players.
-- Cluster 3: far above average in assists (+1.14), minutes (+0.82) and points (+0.65), and the shortest players (-0.94 in height). This looks like the guard players.
-- Cluster 4: below average in points, minutes and assists, but older than average (+0.60 in age). This cluster looks like the veteran bench player.
-- Cluster 2: below average in everything except height, and the least experienced (-1.12 in experience) and youngest (-0.83 in age) players. This cluster looks like the young bench player.
+- **Cluster 1:** far above average in rebounds (+1.42), height (+0.90), points (+0.88) and minutes (+0.81), and average in assists. This looks like the tall superstar players.
+- **Cluster 3:** far above average in assists (+1.14), minutes (+0.82) and points (+0.65), and the shortest players (-0.94 in height). This looks like the guard players.
+- **Cluster 4:** below average in points, minutes and assists, but older than average (+0.60 in age). This cluster looks like the veteran bench player.
+- **Cluster 2:** below average in everything except height, and the least experienced (-1.12 in experience) and youngest (-0.83 in age) players. This cluster looks like the young bench player.
 
 ```{r}
 #| label: cluster-profiles
