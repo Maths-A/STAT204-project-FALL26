@@ -466,7 +466,7 @@ The variance is mostly constant since in the Residuals vs Fitted plot, the point
 
 The diagnostic plots show no problem with linearity, normality, constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
 
-### Cluster analysis
+## Cluster analysis
 
 k-means works only on numeric variables, so we build the clusters with the seven numeric features, and we use position afterwards to describe them.
 
@@ -526,3 +526,100 @@ table(players_model$cluster, players_model$position_name)
 The clusters separate players on three things: how much they play (starters against bench players), their size (talls against guards), and their career (young against veteran players). Position wasn't used to build the clusters, but the clusters find it anyway for starters: the cluster 3 is almost all guards (290 of 301), and the cluster 1 is almost all forwards and centers. The two bench clusters mix all positions.
 
 RAPM wasn't used to build the clusters either, but it is very different between them. The cluster 1 and 3 have a positive RAPM and the cluster 2 and 4 a negative one. The tall player in cluster 1 have the highest RAPM (+1.17), and the young bench players the lowest (-0.78). These two clusters 1 and 3 are our two "personas" of a top player: a productive tall player and a playmaking guard, both with a big role and a long career.
+
+## PCA
+
+The clusters show 4 player profiles. We now use a principal component analysis (PCA) to see which variables explain most of the variability between these profiles. Like k-means, PCA works only on numeric variables, so position isn't included.
+
+```{r}
+#| label: pca-feature
+# PCA on the 7 numeric features, standardised
+pca_players <- prcomp(players_model[, features], scale. = TRUE)
+
+summary(pca_players)
+```
+
+We standardise the features (`scale. = TRUE`) for the same reason as in the clustering: otherwise the variables with the largest units, like height or minutes, would dominate the components. With seven features, PCA gives seven principal components.
+
+```{r}
+#| label: pca-variance
+# proportion of variance explained by each component
+pca_var <- pca_players$sdev^2
+pca_prop <- pca_var / sum(pca_var)
+round(pca_prop, 3)
+round(cumsum(pca_prop), 3)
+```
+
+The first line above gives the proportion of variability that each component explains, and the second one is the cumulative sum of the proportion of variability.
+We can resume it with percentage with the following table:
+
+| Component | PC1 | PC2 | PC3 | PC4 | PC5 | PC6 | PC7 |
+|---|---|---|---|---|---|---|---|
+| Proportion | 43.2 % | 25.1 % | 18.3 % | 4.6 % | 4.5 % | 2.7 % | 1.5 % |
+| Cumulative | 43.2 % | 68.3 % | 86.7 % | 91.3 % | 95.8 % | 98.5 % | 100 % |
+
+```{r}
+#| label: fig-pca-scree
+# scree plot
+plot(1:7, cumsum(pca_prop), type = "b",
+     xlab = "Number of Components",
+     ylab = "Cumulative Proportion of Variance",
+     main = "Cumulative Variance Explained",
+     pch = 19, col = "darkgreen", ylim = c(0, 1))
+abline(h = 0.8, lty = 2, col = "red")
+abline(h = 0.9, lty = 2, col = "orange")
+text(3, 0.82, "80% threshold", col = "red")
+```
+
+PC1, PC2 and PC3 explain 43 %, 25 % and 18 %, and each of the next components explains less than 5 %. We keep the first three components, which together explain 87 % of the variability of the seven features.
+
+```{r}
+#| label: pca-loadings
+# loadings: how much each feature contributes to each component
+round(pca_players$rotation[, 1:3], 2)
+```
+
+The loadings show how much each feature contributes to each component. A large value, positive or negative, means the feature matters a lot for that component:
+
+| Feature | PC1 | PC2 | PC3 |
+|---|---|---|---|
+| Points | **0.50** | -0.14 | -0.19 |
+| Rebounds | 0.34 | **-0.54** | 0.07 |
+| Assists | 0.40 | 0.34 | -0.31 |
+| Minutes | **0.53** | -0.05 | -0.20 |
+| Height | -0.03 | **-0.67** | 0.28 |
+| Age | 0.18 | 0.28 | **0.70** |
+| Experience | 0.38 | 0.19 | **0.50** |
+
+- **PC1 (43 %):** points (0.50), minutes (0.53), assists (0.40), experience (0.38) and rebounds (0.34) all load positively, and height doesn't load at all. A high PC1 means a player who plays a lot and produces a lot, whatever her size. It separates starters from bench players.
+- **PC2 (25 %):** height (-0.67) and rebounds (-0.54) are on the negative side, and assists (0.34) on the positive side. A negative PC2 means a tall player who rebounds (a big), and a positive PC2 a smaller player who passes (a guard). It is close to position.
+- **PC3 (18 %):** age (0.70) and experience (0.50) dominate. A high PC3 means an older, experienced player. It separates veterans from young players.
+
+These three components are the same three things the clusters separated on: role, size and career.
+
+```{r}
+#| label: pca-scores
+head(pca_players$x, 10)
+
+players_model <- cbind(players_model, pca_players$x)
+```
+
+The scores are the coordinates of each player-season on the principal components, where 0 is the average player. We add them to players_model so that we can use PC1, PC2 and PC3 as features.
+
+```{r}
+#| label: pca-biplot
+biplot(pca_players, scale = 0, cex = 0.6)
+```
+
+The biplot is too dense to read. We use the loadings table above and the figure below, colored by cluster, to interpret the components instead.
+
+```{r}
+#| label: fig-pca
+ggplot(players_model, aes(x = PC1, y = PC2, color = cluster)) +
+  geom_point(alpha = 0.6) +
+  labs(title = "Player-seasons on the first two principal components")
+```
+
+On the first two components, the clusters are well separated. PC1, on the horizontal axis, separates the two starter clusters (on the right) from the two bench clusters (on the left). PC2, on the vertical axis, separates the starting talls (at the bottom) from the starting guards (at the top).
+
+The four profiles found by k-means can be read directly on the first three components.
