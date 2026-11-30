@@ -623,3 +623,69 @@ ggplot(players_model, aes(x = PC1, y = PC2, color = cluster)) +
 On the first two components, the clusters are well separated. PC1, on the horizontal axis, separates the two starter clusters (on the right) from the two bench clusters (on the left). PC2, on the vertical axis, separates the starting talls (at the bottom) from the starting guards (at the top).
 
 The four profiles found by k-means can be read directly on the first three components.
+
+# Results
+
+```{r}
+#| label: personas
+personas <- players_model |>
+  group_by(cluster) |>
+  summarise(
+    n = n(),
+    height = mean(height),
+    ppg = mean(ppg),
+    rpg = mean(rpg),
+    apg = mean(apg),
+    minutes = mean(mean_minutes),
+    age = mean(age),
+    experience = mean(experience_years),
+    rapm = mean(rapm),
+    .groups = "drop"
+  )
+
+personas |> arrange(desc(rapm))
+```
+
+## How do player characteristics relate to performance?
+
+We look at four characteristics (age, height, position and experience) and the box-score statistics we have: points (scoring), assists (playmaking) and rebounds.
+
+- **Height and position** change how a player contributes, but not how much. Taller players get more rebounds (correlation 0.57) and fewer assists (-0.46), but they don't score more or less (0.03). Position follows the same pattern, because centers are taller (76.9 inches on average) than forwards (74.5) and guards (69.9). The clusters show it too: the starting talls get 7.0 rebounds and 2.2 assists per game, and the starting guards 3.2 rebounds and 3.9 assists.
+- **Experience** is related to all the statistics: players with more experience score more (0.39), pass more (0.36), rebound more (0.23) and, above all, play more (0.45 with minutes).
+- **Age** is almost unrelated to the statistics (between 0.00 and 0.12). But age, like experience, is the player's value today and not in each season, so these two variables describe a player's career more than her situation in each season.
+
+## Which five features are the strongest predictors, and are they consistent across seasons?
+
+From the regression on standardised variables, the five strongest predictors of RAPM are:
+
+| Rank | Feature | Standardised effect | Meaning |
+|---|---|---|---|
+| 1 | Points per game | +0.27 | Scoring |
+| 2 | Rebounds per game | +0.26 | Rebounding |
+| 3 | Assists per game | +0.23 | Playmaking |
+| 4 | Minutes per game | -0.17 | With the same production, more minutes means less efficient |
+| 5 | Experience | +0.11 | Longer careers |
+
+Height, age and position have almost no effect once these statistics are in the model, and adding position doesn't improve the model (p = 0.62). The PCA confirms this: the component that measures usage (PC1: points, minutes, assists, rebounds, experience) is the only strong predictor of RAPM, and the components for size (PC2) and career (PC3) aren't significant.
+
+We fitted one model on all seasons together (2015 to 2025). We haven't checked yet whether these five features are consistent from one season to another. To answer this, we would fit the same model separately for each season and compare the coefficients.
+
+## Are there distinct types of successful players?
+
+The cluster analysis found four profiles. Two of them have a positive RAPM, and these are our two personas of a top player.
+
+**Persona 1: the starting tall** (269 player-seasons, mean RAPM **+1.17**)
+
+- 6'4" (75.6 inches), mostly forwards (163) and centers (90).
+- 13.6 points, 7.0 rebounds and 2.2 assists per game in 28.3 minutes.
+- A long career: 10.4 years of experience.
+- She scores and dominates the rebounds. This is the profile with the highest RAPM.
+
+**Persona 2: the starting guard** (301 player-seasons, mean RAPM **+0.93**)
+
+- 5'9" (69.3 inches), almost all guards (290 of 301).
+- 12.4 points, 3.9 assists and 3.2 rebounds per game in 28.4 minutes.
+- A long career: 10.6 years of experience.
+- She scores and runs the offense: she has the most assists of all the profiles.
+
+The two other profiles are bench players with a negative RAPM: the **veteran bench player** (17.4 minutes, 36 years old today, RAPM -0.45) and the **young bench player** (16.2 minutes, 4.8 years of experience, RAPM -0.78).
