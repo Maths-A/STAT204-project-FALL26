@@ -66,7 +66,7 @@ xwalk <- load_wnba_player_crosswalk(seasons = 2015:2025) # links the two kinds o
 - What does the profile ("persona") of a top player look like?
 
 ## Our analysis
-For the sections: data introspection, missing values and cleaning. We will work on each R object: box, bio and impact.
+For the sections: data introspection, missing values, cleaning and then merging. We will work on each R object: box, bio and impact.
 
 ### Data introspection
 
@@ -411,3 +411,57 @@ players_full |>
 ```
 
 RAPM is almost flat across heights. Every height has players with a high RAPM and players with a low one. The curve goes up a little for the tallest players (above 78 inches, so 6'6"). Height alone doesn't make a top player. It mostly changes how a player contributes with more rebounds or fewer assists.
+
+# Modeling
+
+We use eight variables for each player-season: points, rebounds, assists and minutes per game, height, age, experience and position. We leave out `plus_minus`, because it is almost the same as RAPM and would hide the effect of the other variables.
+
+```{r}
+#| label: features
+features <- c("ppg", "rpg", "apg", "mean_minutes", "height", "age", "experience_years")
+
+players_model <- players_full |>
+  filter(if_all(all_of(c(features, "position_name")), ~ !is.na(.))) |>
+  mutate(position_name = factor(position_name, levels = c("Guard", "Forward", "Center")))
+
+nrow(players_model)
+table(players_model$position_name)
+```
+
+We keep 1,137 player-seasons with no missing values: 566 guards, 404 forwards and 167 centers. Position is a categorical variable and Guard is the reference.
+
+## Multiple linear regression on the features
+
+```{r}
+#| label: mlr
+model_mlr <- lm(rapm ~ ppg + rpg + apg + mean_minutes + height + age + experience_years + position_name,
+                data = players_model)
+summary(model_mlr)
+```
+
+The model explains 24 % of the variability of RAPM (R² = 0.24), and it is significant overall (F = 40.1, p < 0.001). The effect of each feature, with the other features held constant:
+
+- **Points (ppg):** +0.11 RAPM per extra point per game (p < 0.001).
+- **Rebounds (rpg):** +0.24 RAPM per extra rebound per game (p < 0.001).
+- **Assists (apg):** +0.31 RAPM per extra assist per game (p < 0.001). This is the largest effect per unit.
+- **Minutes (mean_minutes):** -0.05 RAPM per extra minute (p = 0.008). The effect is negative because points, rebounds and assists are held constant: two players with the same production, where one needs more minutes to get it, are not equally good, and the one who needs more minutes is less efficient.
+- **Experience:** +0.06 RAPM per extra year (p = 0.003).
+- **Height** (p = 0.93) and **age** (p = 0.47) have no significant effect once the statistics are in the model.
+- **Position:** with the same statistics, height, age and experience, forwards have 0.08 less RAPM than guards (p = 0.68), and centers 0.24 less (p = 0.37). Neither difference is significant.
+
+```{r}
+#| label: fig-mlr-diagnostics
+#| fig-width: 9
+#| fig-height: 8
+par(mfrow = c(2, 2))
+plot(model_mlr)
+par(mfrow = c(1, 1))
+```
+
+The linearity assumption seem correct since in the Residuals vs Fitted plot, the residuals are centred on 0 along the whole range of fitted values, and the red line stays flat, with no curve or U-shape.
+
+The normality seem reasonable since in the Q-Q plot, the standardised residuals follow the line very closely from -3 to +3. Only the extreme points move a little away from it: 222, 1031 and 207. These are three of the most extreme RAPM values of the dataset (+7.8, -6.6 and -5.1), so they're expected, and they don't show a problem with normality.
+
+The variance is mostly constant since in the Residuals vs Fitted plot, the points spread evenly around 0, with about the same width for every fitted value, and the red line stays flat at 0, so linearity is also fine. There are fewer points on the right (fitted above 2), because few players have a very high predicted RAPM, but their spread looks the same.
+
+The diagnostic plots show no problem with linearity, normality, constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
