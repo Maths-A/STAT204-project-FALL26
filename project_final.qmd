@@ -465,3 +465,64 @@ The normality seem reasonable since in the Q-Q plot, the standardised residuals 
 The variance is mostly constant since in the Residuals vs Fitted plot, the points spread evenly around 0, with about the same width for every fitted value, and the red line stays flat at 0, so linearity is also fine. There are fewer points on the right (fitted above 2), because few players have a very high predicted RAPM, but their spread looks the same.
 
 The diagnostic plots show no problem with linearity, normality, constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
+
+### Cluster analysis
+
+k-means works only on numeric variables, so we build the clusters with the seven numeric features, and we use position afterwards to describe them.
+
+```{r}
+#| label: cluster-scale
+# standardise the numeric features
+X <- scale(players_model[, features])
+```
+
+```{r}
+#| label: cluster-elbow
+# compute the within-cluster sum of squares for k = 1 to 8
+set.seed(204)
+wss <- c()
+for (k in 1:8) {
+  kmeans_k <- kmeans(X, centers = k, nstart = 25)
+  wss[k] <- kmeans_k$tot.withinss
+}
+wss
+
+# elbow plot
+elbow <- data.frame(k = 1:8, wss = wss)
+
+ggplot(elbow, aes(x = k, y = wss)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Number of clusters", y = "Wes", title = "Elbow plot")
+```
+
+The within-cluster sum of squares drops quickly up to 3 or 4 clusters, and then decreases slowly. We choose 4 clusters.
+
+```{r}
+#| label: cluster
+set.seed(204)
+kmeans_players <- kmeans(X, centers = 4, nstart = 25)
+
+kmeans_players$size
+round(kmeans_players$centers, 2)
+
+players_model$cluster <- factor(kmeans_players$cluster)
+```
+
+- Cluster 1: far above average in rebounds (+1.42), height (+0.90), points (+0.88) and minutes (+0.81), and average in assists. This looks like the tall superstar players.
+- Cluster 3: far above average in assists (+1.14), minutes (+0.82) and points (+0.65), and the shortest players (-0.94 in height). This looks like the guard players.
+- Cluster 4: below average in points, minutes and assists, but older than average (+0.60 in age). This cluster looks like the veteran bench player.
+- Cluster 2: below average in everything except height, and the least experienced (-1.12 in experience) and youngest (-0.83 in age) players. This cluster looks like the young bench player.
+
+```{r}
+#| label: cluster-profiles
+players_model |>
+  group_by(cluster) |>
+  summarise(n = n(), across(all_of(c(features, "rapm")), \(x) round(mean(x), 2)))
+
+table(players_model$cluster, players_model$position_name)
+```
+
+The clusters separate players on three things: how much they play (starters against bench players), their size (talls against guards), and their career (young against veteran players). Position wasn't used to build the clusters, but the clusters find it anyway for starters: the cluster 3 is almost all guards (290 of 301), and the cluster 1 is almost all forwards and centers. The two bench clusters mix all positions.
+
+RAPM wasn't used to build the clusters either, but it is very different between them. The cluster 1 and 3 have a positive RAPM and the cluster 2 and 4 a negative one. The tall player in cluster 1 have the highest RAPM (+1.17), and the young bench players the lowest (-0.78). These two clusters 1 and 3 are our two "personas" of a top player: a productive tall player and a playmaking guard, both with a big role and a long career.
