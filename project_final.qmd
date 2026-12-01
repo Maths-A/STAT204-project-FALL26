@@ -689,3 +689,20 @@ The cluster analysis found four profiles. Two of them have a positive RAPM, and 
 - She scores and runs the offense: she has the most assists of all the profiles.
 
 The two other profiles are bench players with a negative RAPM: the **veteran bench player** (17.4 minutes, 36 years old today, RAPM -0.45) and the **young bench player** (16.2 minutes, 4.8 years of experience, RAPM -0.78).
+
+# Conclusion
+
+Our goal was to find what makes a top WNBA player, using RAPM as the measure of success for 1,137 player-seasons from 2015 to 2025.
+
+The regression on the features explains 24 % of the variability of RAPM. The strongest predictors are points (+0.27 standardised), rebounds (+0.26) and assists (+0.23), followed by minutes (-0.17) and experience (+0.11). With the same production, a player who needs more minutes has a lower RAPM, so efficiency matters too. Height, age and position have no significant effect once the statistics are in the model: they change how a player contributes (taller players rebound more and pass less), but not how much.
+
+The PCA shows that three components explain 87 % of the variability of the seven features: performance (PC1, 43 %), tall against guard (PC2, 25 %) and career length (PC3, 18 %). Only performance is strongly related to RAPM: the regression on the three components (with position) has almost the same R² (0.22) as the full model, and PC1 is the only significant component.
+
+We found two types of top players. The cluster analysis found four profiles, and the two with a positive RAPM are our personas:
+
+- **The starting tall** (mean RAPM +1.17): about 6'4", mostly forwards and centers, with 13.6 points and 7.0 rebounds per game in 28 minutes.
+- **The starting guard** (mean RAPM +0.93): about 5'9", almost all guards, with 12.4 points and 3.9 assists per game in 28 minutes.
+
+The bench profiles, young or veteran, have a negative RAPM.
+
+**What makes a top WNBA player** is a big role with a high production in her minutes, as a scorer and rebounder or as a scorer and playmaker. Position and size decide the style of a top player, not whether she is one.
