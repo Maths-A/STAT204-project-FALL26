@@ -728,3 +728,11 @@ What was used to produce this document. This is recorded automatically on every 
 #| label: session-info
 sessionInfo()
 ```
+
+# AI use
+
+- **Tools used:** Claude (Anthropic), through Claude Code.
+- **What it was used for:** I strugle and couldn't find in the lecture a good elbow code and table for clustering.
+
+- **Tools used:** Gemini (google), through Ai summary when searching on google.com.
+- **What it was used for:** different functions used in my code, about key variables to look at for a basketball player and asked him to defined all the technic words (glossary of terms), Why the output in the html is smaller than the console output: print(n = 10, width = Inf).
