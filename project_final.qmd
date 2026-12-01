@@ -706,3 +706,11 @@ We found two types of top players. The cluster analysis found four profiles, and
 The bench profiles, young or veteran, have a negative RAPM.
 
 **What makes a top WNBA player** is a big role with a high production in her minutes, as a scorer and rebounder or as a scorer and playmaker. Position and size decide the style of a top player, not whether she is one.
+# Computational environment
+
+What was used to produce this document. This is recorded automatically on every render.
+
+```{r}
+#| label: session-info
+sessionInfo()
+```
