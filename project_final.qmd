@@ -66,9 +66,9 @@ xwalk <- load_wnba_player_crosswalk(seasons = 2015:2025) # links the two kinds o
 - What does the profile ("persona") of a top player look like?
 
 ## Our analysis
-For the sections: data introspection, missing values, cleaning and then merging. We will work on each R object: box, bio and impact.
+For the sections: data inspection, missing values, cleaning and then merging. We will work on each R object: box, bio and impact.
 
-### Data introspection
+### Data inspection
 
 #### Box
 ```{r}
@@ -96,9 +96,9 @@ dim(bio)
 str(bio[, c("season", "display_name", "position_name", "height", "weight", "age", "experience_years")])
 ```
 
-There is one row per player per season. Information that would be useful for our model are: the name of the player, position name, her height, her age and her experience in years.
+There is one row per player per season. The information that would be useful for our model is: the player's name, position, height, age and experience in years.
 
-Position name and their signigication:
+Position name and their meaning:
 
 - **Guard:** A quick perimeter player who brings the ball up the court, passes to teammates, and shoots from long range.
 - **Forward:** A versatile, mid-sized player who scores both inside and outside while helping with rebounding and defense.
@@ -126,7 +126,7 @@ summary(box[, c("season", "season_type", "athlete_display_name", "athlete_positi
             "minutes", "points", "rebounds", "assists", "plus_minus", "did_not_play")])
 ```
 
-Total rows 58,478, and about 9,400 missing or no minutes played, so it's about 16 % of the dataset. They are not errors, so we remove them. We also remove playoff games, because only good teams play them.
+There are 58,478 rows in total, and about 9,400 of them (about 16 %) have missing minutes or no minutes played. They are not errors, so we remove them. We also remove playoff games, because only good teams play them.
 
 #### Bio
 
@@ -145,7 +145,7 @@ summary(impact[, c("season", "season_type", "player_name", "rapm", "min")])
 summary(impact$min)
 ```
 
-Impact also contains playoff rows, and RAPM is based on players with few minutes or none, so we should keep only regular-season rows of players with at least 250 minutes which correspond to the median.
+Impact also contains playoff rows, and RAPM also includes players with few or no minutes, so we should keep only regular-season rows of players with at least 250 minutes, which corresponds to the median.
 
 ### Cleaning
 
@@ -160,7 +160,7 @@ dim(players_stats)
 nrow(box) - nrow(players_stats)
 ```
 
-We removed 13346 rows from box (playoff games, games the player did not play, and games with no minutes), which leaves 45132 player-games. The 53 plus_minus values became numeric.
+We removed 13,346 rows from box (playoff games, games the player did not play, and games with no minutes), which leaves 45,132 player-games. The 53 plus_minus values became numeric.
 
 #### Bio
 
@@ -172,7 +172,7 @@ dim(players_bio)
 nrow(bio) - nrow(players_bio)
 ```
 
-We removed 99 rows from bio (missing age, experience_years or weight), which leaves 1699 player-seasons.
+We removed 99 rows from bio (missing age, experience_years or weight), which leaves 1,699 player-seasons.
 
 #### Impact
 
@@ -184,7 +184,7 @@ dim(players_impact)
 nrow(impact) - nrow(players_impact)
 ```
 
-We removed 1402 rows from impact (playoff rows and players with fewer than 250 minutes), which leaves 1270 player-seasons.
+We removed 1,402 rows from impact (playoff rows and players with fewer than 250 minutes), which leaves 1,270 player-seasons.
 
 ### Player Box statistic
 
@@ -222,9 +222,9 @@ player_mean_stat_20 |>
 
 **Glossary of Terms:**
 
-- **ppg:** points per game, in average. Players earn 1 point for a free throw, 2 points for a regular shot inside the three-point arc, and 3 points for a shot made from beyond the three-point line.
-- **rpg:** rebounds per game, in average. Grabbing the basketball after a missed field goal or free throw attempt. An offensive rebound happens when the shooting team retrieves its own missed shot to extend their possession, while a defensive rebound happens when the defending team grabs the miss to gain possession.
-- **apg:** assists per game, in average. A pass made directly to a teammate that leads to a made basket. To count as an assist, the scorer must immediately shoot or make a quick move toward the hoop without taking too many dribbles.
+- **ppg:** points per game, on average. Players earn 1 point for a free throw, 2 points for a regular shot inside the three-point arc, and 3 points for a shot made from beyond the three-point line.
+- **rpg:** rebounds per game, on average. Grabbing the basketball after a missed field goal or free throw attempt. An offensive rebound happens when the shooting team retrieves its own missed shot to extend its possession, while a defensive rebound happens when the defending team grabs the miss to gain possession.
+- **apg:** assists per game, on average. A pass made directly to a teammate that leads to a made basket. To count as an assist, the scorer must immediately shoot or make a quick move toward the hoop without taking too many dribbles.
 
 Grouping by player and season gives 1,743 player-seasons. The median player-season has 29 games, and 451 player-seasons have fewer than 20 games. These are mostly bench players or players who were injured (median 9.4 minutes per game), and their averages are based on too few games to be reliable, so we keep the 1,292 player-seasons with at least 20 games (353 different players). These players play between 3.8 and 38.4 minutes per game (median 21.7).
 
@@ -266,7 +266,7 @@ We join this table to the bio on athlete_id. Since players_bio_summarise already
 
 ### Join impact
 
-The impact table do not contain the athlete_id but a player_id, to make the merge we need to use the table xwalk.
+The impact table does not contain athlete_id but player_id, so to merge we need the xwalk table.
 
 ```{r}
 #| label: merge-xwalk
@@ -283,7 +283,7 @@ dim(players_stats_bio_id)
 sum(is.na(players_stats_bio_id$wnba_player_id))
 ```
 
-xwalk links the ESPN ID used in box and bio (athlete_id) to the WNBA Stats ID used in impact (wnba_player_id). It has one row per player per season. Each ESPN ID is linked to only one WNBA ID in a season, so the join doesn't create duplicate rows. 13 player-seasons have no WNBA ID, because their name is different in the two sources. We lose these players in the next step, which is a small loss compared with the 1,292 player-seasons.
+xwalk links the ESPN ID used in box and bio (athlete_id) to the WNBA Stats ID used in impact (wnba_player_id). It has one row per player per season. Each ESPN ID is linked to only one WNBA ID in a season, so the join doesn't create duplicate rows. Thirteen player-seasons have no WNBA ID, because their name is different in the two sources. We lose these players in the next step, which is a small loss compared with the 1,292 player-seasons.
 
 ```{r}
 #| label: merge-impact
@@ -307,7 +307,7 @@ We add the RAPM of each season with an inner_join() on wnba_player_id and season
 library(ggplot2)
 ```
 
-With the full player season merge, we can now analyse the data with several key statistic metrics like: Correlation, view RAPM for all players, view RAPM by age, view RAPM by experience, view RAPM by position and view RAPM by height.
+With the full player season merge, we can now analyze the data with several key statistic metrics like: Correlation, view RAPM for all players, view RAPM by age, view RAPM by experience, view RAPM by position and view RAPM by height.
 
 ### Correlation
 
@@ -383,7 +383,7 @@ players_full |>
   labs(x = "Experience (years)", y = "RAPM", title = "RAPM by experience")
 ```
 
-RAPM seems to increase with experience. Below 0 for young carreer and +2 for more than 15 years of carreer. In the context, good player stays longer.
+RAPM seems to increase with experience. Below 0 for young career and +2 for more than 15 years of career. In the context, good player stays longer.
 
 ### RAPM by position
 
@@ -458,13 +458,13 @@ plot(model_mlr)
 par(mfrow = c(1, 1))
 ```
 
-The linearity assumption seem correct since in the Residuals vs Fitted plot, the residuals are centred on 0 along the whole range of fitted values, and the red line stays flat, with no curve or U-shape.
+The linearity assumption seems correct since in the Residuals vs Fitted plot, the residuals are centered on 0 along the whole range of fitted values, and the red line stays flat, with no curve or U-shape.
 
-The normality seem reasonable since in the Q-Q plot, the standardised residuals follow the line very closely from -3 to +3. Only the extreme points move a little away from it: 222, 1031 and 207. These are three of the most extreme RAPM values of the dataset (+7.8, -6.6 and -5.1), so they're expected, and they don't show a problem with normality.
+The normality seems reasonable since in the Q-Q plot, the standardized residuals follow the line very closely from -3 to +3. Only the extreme points move a little away from it: 222, 1031 and 207. These are three of the most extreme RAPM values of the dataset (+7.8, -6.6 and -5.1), so they're expected, and they don't show a problem with normality.
 
-The variance is mostly constant since in the Residuals vs Fitted plot, the points spread evenly around 0, with about the same width for every fitted value, and the red line stays flat at 0, so linearity is also fine. There are fewer points on the right (fitted above 2), because few players have a very high predicted RAPM, but their spread looks the same.
+The variance is mostly constant since in the Residuals vs Fitted plot, the points spread evenly around 0, with about the same width for every fitted value, and the red line stays flat at 0. There are fewer points on the right (fitted above 2), because few players have a very high predicted RAPM, but their spread looks the same.
 
-The diagnostic plots show no problem with linearity, normality, constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
+The diagnostic plots show no problem with linearity, normality or constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
 
 ## Cluster analysis
 
@@ -472,7 +472,7 @@ k-means works only on numeric variables, so we build the clusters with the seven
 
 ```{r}
 #| label: cluster-scale
-# standardise the numeric features
+# standardize the numeric features
 X <- scale(players_model[, features])
 ```
 
@@ -493,7 +493,7 @@ elbow <- data.frame(k = 1:8, wss = wss)
 ggplot(elbow, aes(x = k, y = wss)) +
   geom_line() +
   geom_point() +
-  labs(x = "Number of clusters", y = "Wes", title = "Elbow plot")
+  labs(x = "Number of clusters", y = "Within-cluster sum of squares", title = "Elbow plot")
 ```
 
 The within-cluster sum of squares drops quickly up to 3 or 4 clusters, and then decreases slowly. We choose 4 clusters.
@@ -525,7 +525,7 @@ table(players_model$cluster, players_model$position_name)
 
 The clusters separate players on three things: how much they play (starters against bench players), their size (talls against guards), and their career (young against veteran players). Position wasn't used to build the clusters, but the clusters find it anyway for starters: the cluster 3 is almost all guards (290 of 301), and the cluster 1 is almost all forwards and centers. The two bench clusters mix all positions.
 
-RAPM wasn't used to build the clusters either, but it is very different between them. The cluster 1 and 3 have a positive RAPM and the cluster 2 and 4 a negative one. The tall player in cluster 1 have the highest RAPM (+1.17), and the young bench players the lowest (-0.78). These two clusters 1 and 3 are our two "personas" of a top player: a productive tall player and a playmaking guard, both with a big role and a long career.
+RAPM wasn't used to build the clusters either, but it is very different between them. The cluster 1 and 3 have a positive RAPM and the cluster 2 and 4 a negative one. The tall players in cluster 1 have the highest RAPM (+1.17), and the young bench players the lowest (-0.78). These two clusters 1 and 3 are our two "personas" of a top player: a productive tall player and a playmaking guard, both with a big role and a long career.
 
 ## PCA
 
@@ -533,13 +533,13 @@ The clusters show 4 player profiles. We now use a principal component analysis (
 
 ```{r}
 #| label: pca-feature
-# PCA on the 7 numeric features, standardised
+# PCA on the 7 numeric features, standardized
 pca_players <- prcomp(players_model[, features], scale. = TRUE)
 
 summary(pca_players)
 ```
 
-We standardise the features (`scale. = TRUE`) for the same reason as in the clustering: otherwise the variables with the largest units, like height or minutes, would dominate the components. With seven features, PCA gives seven principal components.
+We standardize the features (`scale. = TRUE`) for the same reason as in the clustering: otherwise the variables with the largest units, like height or minutes, would dominate the components. With seven features, PCA gives seven principal components.
 
 ```{r}
 #| label: pca-variance
@@ -551,7 +551,7 @@ round(cumsum(pca_prop), 3)
 ```
 
 The first line above gives the proportion of variability that each component explains, and the second one is the cumulative sum of the proportion of variability.
-We can resume it with percentage with the following table:
+We can summarize it with percentage with the following table:
 
 | Component | PC1 | PC2 | PC3 | PC4 | PC5 | PC6 | PC7 |
 |---|---|---|---|---|---|---|---|
@@ -656,9 +656,9 @@ We look at four characteristics (age, height, position and experience) and the b
 
 ## Which five features are the strongest predictors, and are they consistent across seasons?
 
-From the regression on standardised variables, the five strongest predictors of RAPM are:
+From the regression on standardized variables, the five strongest predictors of RAPM are:
 
-| Rank | Feature | Standardised effect | Meaning |
+| Rank | Feature | Standardized effect | Meaning |
 |---|---|---|---|
 | 1 | Points per game | +0.27 | Scoring |
 | 2 | Rebounds per game | +0.26 | Rebounding |
@@ -694,7 +694,7 @@ The two other profiles are bench players with a negative RAPM: the **veteran ben
 
 Our goal was to find what makes a top WNBA player, using RAPM as the measure of success for 1,137 player-seasons from 2015 to 2025.
 
-The regression on the features explains 24 % of the variability of RAPM. The strongest predictors are points (+0.27 standardised), rebounds (+0.26) and assists (+0.23), followed by minutes (-0.17) and experience (+0.11). With the same production, a player who needs more minutes has a lower RAPM, so efficiency matters too. Height, age and position have no significant effect once the statistics are in the model: they change how a player contributes (taller players rebound more and pass less), but not how much.
+The regression on the features explains 24 % of the variability of RAPM. The strongest predictors are points (+0.27 standardized), rebounds (+0.26) and assists (+0.23), followed by minutes (-0.17) and experience (+0.11). With the same production, a player who needs more minutes has a lower RAPM, so efficiency matters too. Height, age and position have no significant effect once the statistics are in the model: they change how a player contributes (taller players rebound more and pass less), but not how much.
 
 The PCA shows that three components explain 87 % of the variability of the seven features: performance (PC1, 43 %), tall against guard (PC2, 25 %) and career length (PC3, 18 %). Only performance is strongly related to RAPM: the regression on the three components (with position) has almost the same R² (0.22) as the full model, and PC1 is the only significant component.
 
@@ -732,7 +732,7 @@ sessionInfo()
 # AI use
 
 - **Tools used:** Claude (Anthropic), through Claude Code.
-- **What it was used for:** I strugle and couldn't find in the lecture a good elbow code and table for clustering.
+- **What it was used for:** I struggled and couldn't find in the lecture a good elbow code and table for clustering.
 
 - **Tools used:** Gemini (google), through Ai summary when searching on google.com.
-- **What it was used for:** different functions used in my code, about key variables to look at for a basketball player and asked him to defined all the technic words (glossary of terms), Why the output in the html is smaller than the console output: print(n = 10, width = Inf).
+- **What it was used for:** different functions used in my code, about key variables to look at for a basketball player and asked it to define all the technic terms (glossary of terms), Why the output in the html is smaller than the console output: print(n = 10, width = Inf).
