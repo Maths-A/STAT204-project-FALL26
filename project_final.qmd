@@ -706,6 +706,20 @@ We found two types of top players. The cluster analysis found four profiles, and
 The bench profiles, young or veteran, have a negative RAPM.
 
 **What makes a top WNBA player** is a big role with a high production in her minutes, as a scorer and rebounder or as a scorer and playmaker. Position and size decide the style of a top player, not whether she is one.
+
+# Limitations
+
+## Data
+
+- We use only a few box-score statistics: points, rebounds, assists and minutes per game. Steals, blocks, turnovers and shooting percentages are in `box`, but we didn't use them, so we couldn't study shooting efficiency or defense. These statistics would probably improve the profiles and the models.
+- `age` and `experience_years` come from `bio` and are the players' values today, not their values in each season.
+- Some players are missing: 7 players because `xwalk` couldn't match their ESPN and WNBA IDs (usually because of a name change), players with missing bio values, and all player-seasons with fewer than 20 games or 250 minutes.
+
+## Models
+
+- The same player appears in several seasons, so the rows aren't independent.
+- We fitted one model on all seasons together, so we haven't checked whether the five strongest features are consistent from one season to another.
+
 # Computational environment
 
 What was used to produce this document. This is recorded automatically on every render.
