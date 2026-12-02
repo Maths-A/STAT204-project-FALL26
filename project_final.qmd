@@ -466,6 +466,19 @@ The variance is mostly constant since in the Residuals vs Fitted plot, the point
 
 The diagnostic plots show no problem with linearity, normality or constant variance. The assumption that is not satisfied is independence: the same player appears in several seasons.
 
+```{r}
+#| label: standardized-mlr
+players_std <- players_model
+players_std[, c("rapm", features)] <- scale(players_std[, c("rapm", features)])
+
+model_std <- lm(rapm ~ ppg + rpg + apg + mean_minutes + height + age + experience_years + position_name,
+                data = players_std)
+
+coef(model_std)[features]
+```
+
+Since he features in the regression are measured in different units (points, rebounds and assists per game, minutes, inches, years), so their coefficients can't be compared directly. To rank the features by importance, we standardize RAPM and the numeric features (mean 0, standard deviation 1) and fit the same model again.
+
 ## Cluster analysis
 
 k-means works only on numeric variables, so we build the clusters with the seven numeric features, and we use position afterwards to describe them.
